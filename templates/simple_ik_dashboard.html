@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple IK Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .video-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+
+        #videoFeed {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .control-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h2 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status-display {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .status-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-label {
+            font-weight: bold;
+            opacity: 0.8;
+        }
+
+        .status-value {
+            font-family: 'Courier New', monospace;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-active {
+            background: #4ade80;
+            box-shadow: 0 0 10px #4ade80;
+        }
+
+        .status-inactive {
+            background: #ef4444;
+        }
+
+        .instructions {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .instructions h3 {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .instructions ul {
+            list-style-position: inside;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            padding: 5px 0;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Simple IK Dashboard</h1>
+
+        <div class="main-content">
+            <!-- Video Feed -->
+            <div class="video-panel">
+                <div class="video-container" id="videoContainer">
+                    <img id="videoFeed" src="/video" alt="Camera Feed">
+                    <div class="video-overlay">
+                        <div>🔴 Red Circle = Target Position</div>
+                        <div>🟢 Green Circle = End Effector</div>
+                        <div>Click or drag to move target</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="control-section">
+                    <h2>🎮 Control</h2>
+                    <div class="button-group">
+                        <button id="btnStart" class="btn-success" onclick="startControl()">
+                            ▶️ Start
+                        </button>
+                        <button id="btnStop" class="btn-danger" onclick="stopControl()" disabled>
+                            ⏹️ Stop
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h2>📊 Status</h2>
+                    <div class="status-display">
+                        <div class="status-row">
+                            <span class="status-label">
+                                <span id="statusIndicator" class="status-indicator status-inactive"></span>
+                                Control Active
+                            </span>
+                            <span id="statusText" class="status-value">Stopped</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Target X</span>
+                            <span id="targetX" class="status-value">-</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Target Y</span>
+                            <span id="targetY" class="status-value">-</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Target Z</span>
+                            <span id="targetZ" class="status-value">-</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Current X</span>
+                            <span id="currentX" class="status-value">-</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Current Y</span>
+                            <span id="currentY" class="status-value">-</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Current Z</span>
+                            <span id="currentZ" class="status-value">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h3>📖 Instructions</h3>
+            <ul>
+                <li><strong>Click "Start"</strong> to activate the IK controller</li>
+                <li><strong>Click or drag</strong> anywhere on the video feed to set the target position</li>
+                <li>The <strong style="color: #ef4444;">red circle</strong> shows where you want the end effector to go</li>
+                <li>The <strong style="color: #4ade80;">green circle</strong> shows the current end effector position</li>
+                <li>The robot will automatically move to follow the red target circle</li>
+                <li><strong>Click "Stop"</strong> to disable the controller</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let isDragging = false;
+
+        // Video feed click/drag handling
+        const videoContainer = document.getElementById('videoContainer');
+        const videoFeed = document.getElementById('videoFeed');
+
+        function getRelativeCoordinates(event) {
+            const rect = videoFeed.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+        }
+
+        function setTarget(event) {
+            const coords = getRelativeCoordinates(event);
+            fetch('/target/set', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(coords)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.target) {
+                    updateTargetDisplay(data.target);
+                }
+            })
+            .catch(err => console.error('Error setting target:', err));
+        }
+
+        videoContainer.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            setTarget(e);
+        });
+
+        videoContainer.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                setTarget(e);
+            }
+        });
+
+        videoContainer.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        videoContainer.addEventListener('mouseleave', () => {
+            isDragging = false;
+        });
+
+        // Touch support for mobile
+        videoContainer.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isDragging = true;
+            setTarget(e.touches[0]);
+        });
+
+        videoContainer.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (isDragging) {
+                setTarget(e.touches[0]);
+            }
+        });
+
+        videoContainer.addEventListener('touchend', () => {
+            isDragging = false;
+        });
+
+        // Control functions
+        function startControl() {
+            fetch('/control/start', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Control started:', data);
+                    document.getElementById('btnStart').disabled = true;
+                    document.getElementById('btnStop').disabled = false;
+                    updateStatus();
+                })
+                .catch(err => console.error('Error starting control:', err));
+        }
+
+        function stopControl() {
+            fetch('/control/stop', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Control stopped:', data);
+                    document.getElementById('btnStart').disabled = false;
+                    document.getElementById('btnStop').disabled = true;
+                    updateStatus();
+                })
+                .catch(err => console.error('Error stopping control:', err));
+        }
+
+        // Status updates
+        function updateTargetDisplay(target) {
+            document.getElementById('targetX').textContent = target[0].toFixed(3) + ' m';
+            document.getElementById('targetY').textContent = target[1].toFixed(3) + ' m';
+            document.getElementById('targetZ').textContent = target[2].toFixed(3) + ' m';
+        }
+
+        function updateStatus() {
+            fetch('/control/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update active status
+                    const indicator = document.getElementById('statusIndicator');
+                    const statusText = document.getElementById('statusText');
+
+                    if (data.active) {
+                        indicator.className = 'status-indicator status-active';
+                        statusText.textContent = 'Running';
+                    } else {
+                        indicator.className = 'status-indicator status-inactive';
+                        statusText.textContent = 'Stopped';
+                    }
+
+                    // Update target position
+                    if (data.target) {
+                        document.getElementById('targetX').textContent = data.target[0].toFixed(3) + ' m';
+                        document.getElementById('targetY').textContent = data.target[1].toFixed(3) + ' m';
+                        document.getElementById('targetZ').textContent = data.target[2].toFixed(3) + ' m';
+                    }
+
+                    // Update current position
+                    if (data.current) {
+                        document.getElementById('currentX').textContent = data.current[0].toFixed(3) + ' m';
+                        document.getElementById('currentY').textContent = data.current[1].toFixed(3) + ' m';
+                        document.getElementById('currentZ').textContent = data.current[2].toFixed(3) + ' m';
+                    }
+                })
+                .catch(err => console.error('Error fetching status:', err));
+        }
+
+        // Poll status every 500ms
+        setInterval(updateStatus, 500);
+
+        // Initial status update
+        updateStatus();
+    </script>
+</body>
+</html>
